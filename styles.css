@@ -84,25 +84,30 @@ body.drawing-shape #artboard{cursor:crosshair}
 .inspector-view-tabs button{height:27px;padding:0 10px;border:0;border-radius:4px;background:transparent;color:#727780;font-size:10px}
 .inspector-view-tabs button[aria-selected="true"]{background:#fff;color:#30353c;box-shadow:0 1px 3px #2222}
 .inspector-view-tabs button:disabled{opacity:.4;cursor:default}
-.mobile-history-button{display:none}
 .node{-webkit-touch-callout:none}
 @media(max-width:760px){
-  .mobile-history-button{height:28px;min-width:45px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 5px;border:1px solid #e3e6e9;border-radius:5px;background:#fff;color:#4e555e;font-size:16px;line-height:1}
-  .mobile-history-button span{font-size:9px}
-  .mobile-history-button:disabled{opacity:.35;cursor:default}
-  .mobile-history-button:not(:disabled):active{background:#eef2ff;border-color:#cbd6f5;color:#315fd3}
-  .bottom-left{min-width:0;flex:1;overflow:hidden}
-  .bottom-right{flex:none;gap:4px}
   .inspector-heading{min-height:48px}
   .inspector-heading>div:first-child{min-width:0}
   .inspector-view-tabs button{height:29px;padding:0 9px}
 }
-@media(max-width:390px){
-  .bottom-left #canvas-status,.bottom-left .status-separator{display:none}
-  .bottom-left #selection-status{max-width:94px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mobile-history-button{min-width:40px;padding:0 4px}
+@media(max-height:600px) and (orientation:landscape){
+  .bottom-right{gap:5px}
+}
+@media(max-width:760px){
+  .top-actions .history-button{display:grid;flex:none;width:30px;height:30px;background:#f2f4f6;color:#515760;font-size:19px}
+  .top-actions .history-button:disabled{opacity:.35}
+}
+@media(max-width:360px){
+  .topbar{padding:0 7px}
+  .brand-lockup{gap:5px}
+  .brand-copy strong{font-size:14px}
+  .brand-copy>span{display:none}
+  .project-switcher{width:42px;max-width:42px;padding:0 4px}
+  .top-actions{gap:2px}
+  .top-actions .history-button,.guide-open-button{width:27px;height:27px}
+  .share-button{width:27px;padding:0;display:grid;place-items:center}
+  .publish-button{height:28px;padding:0 6px;font-size:10px}
 }
 @media(max-height:600px) and (orientation:landscape){
-  .mobile-history-button{display:flex}
-  .bottom-right{gap:3px}
+  .top-actions .history-button{display:grid;flex:none;width:30px;height:30px;background:#f2f4f6;color:#515760;font-size:19px}
 }

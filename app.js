@@ -164,8 +164,7 @@ function pushHistory() {
 }
 function updateHistoryButtons() {
   const canUndo=historyIndex>0,canRedo=historyIndex<history.length-1;
-  $('undo').disabled=!canUndo;$('mobile-undo').disabled=!canUndo;
-  $('redo').disabled=!canRedo;$('mobile-redo').disabled=!canRedo;
+  $('undo').disabled=!canUndo;$('redo').disabled=!canRedo;
 }
 function setSelection(ids) {
   selected = [...new Set(ids)].filter(id => getNode(id));
@@ -885,7 +884,6 @@ $('layer-tree').addEventListener('dblclick',event=>{const label=event.target.clo
 $('layer-tree').addEventListener('contextmenu',event=>{const row=event.target.closest('[data-layer]');if(row)showContextMenu(event,row.dataset.layer,'layer');});
 $('layer-search').addEventListener('input',renderLayers);
  $('undo').addEventListener('click',()=>restoreHistory(-1));$('redo').addEventListener('click',()=>restoreHistory(1));
- $('mobile-undo').addEventListener('click',()=>restoreHistory(-1));$('mobile-redo').addEventListener('click',()=>restoreHistory(1));
  $('add-text').addEventListener('click',()=>addNode('text'));$('add-box').addEventListener('click',()=>addNode('frame'));$('add-button').addEventListener('click',()=>addNode('button'));
  $('add-menu').addEventListener('click',()=>{const menu=$('layer-add-menu'),open=menu.classList.contains('hidden');menu.classList.toggle('hidden',!open);$('add-menu').setAttribute('aria-expanded',String(open));});
  $('layer-add-menu').addEventListener('click',event=>{const action=event.target.closest('[data-add-layer]')?.dataset.addLayer;if(!action)return;$('layer-add-menu').classList.add('hidden');$('add-menu').setAttribute('aria-expanded','false');const selectedNode=getNode(selected[0]);if(action==='root')addLayerGroup();else if(action==='child')addLayerGroup(selectedNode?.type==='frame'?selectedNode.id:selectedNode?.parent||null);else{$('asset-menu').classList.remove('hidden');$('asset-menu-toggle').setAttribute('aria-expanded','true');}});
