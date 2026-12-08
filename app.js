@@ -164,8 +164,17 @@ function pushHistory() {
 function updateHistoryButtons() { $('undo').disabled = historyIndex <= 0; $('redo').disabled = historyIndex >= history.length - 1; }
 function setSelection(ids) {
   selected = [...new Set(ids)].filter(id => getNode(id));
+  selected.forEach(id=>{let parent=getNode(getNode(id)?.parent);while(parent){collapsedLayers.delete(parent.id);parent=getNode(parent.parent);}});
   if (selected.length) openInspector();
   render(); updatePanels();
+  revealSelectedLayer();
+}
+function revealSelectedLayer(){
+  const id=selected.at(-1);if(!id)return;
+  requestAnimationFrame(()=>{
+    const row=$('layer-tree').querySelector(`[data-layer="${CSS.escape(id)}"]`);
+    if(row&&($('layers-panel').getClientRects().length)&& (window.matchMedia('(min-width: 761px)').matches||$('layers-panel').classList.contains('mobile-open')))row.scrollIntoView({block:'nearest',behavior:'smooth'});
+  });
 }
 function showToast(message) {
   const toast = $('toast'); toast.textContent = message; toast.classList.add('show');
@@ -223,7 +232,7 @@ function renderLayers() {
     const icon = node.type === 'text' ? 'T' : node.type === 'button' ? '' : node.type === 'shape' ? '◌' : '▧';
     const siblings = childrenOf(node.parent);
     const index = siblings.findIndex(sibling => sibling.id === node.id);
-    return `<div class="layer-row ${selected.includes(node.id) ? 'selected' : ''}" data-layer="${node.id}" data-type="${node.type}" style="padding-left:${8 + depth * 15}px" title="${escapeHtml(node.name)}"><span class="caret" data-collapse="${hasChildren ? node.id : ''}">${hasChildren ? (collapsedLayers.has(node.id) ? '›' : '⌄') : ''}</span><span class="layer-type-icon">${icon}</span><span class="layer-name">${escapeHtml(node.name)}</span><button type="button" class="layer-rename" data-rename-layer aria-label="修改 ${escapeHtml(node.name)} 的名称" title="修改名称">✎</button><span class="layer-order"><button type="button" data-layer-order="up" aria-label="${escapeHtml(node.name)} 上移一层" title="上移一层" ${index===siblings.length-1?'disabled':''}>↑</button><button type="button" data-layer-order="down" aria-label="${escapeHtml(node.name)} 下移一层" title="下移一层" ${index===0?'disabled':''}>↓</button></span><span class="layer-eye">${node.visible ? '◉' : '⊘'}</span></div>`;
+    return `<div class="layer-row ${selected.includes(node.id) ? 'selected' : ''}" data-layer="${node.id}" data-type="${node.type}" style="padding-left:${8 + depth * 15}px" title="${escapeHtml(node.name)}"><span class="caret" data-collapse="${hasChildren ? node.id : ''}">${hasChildren ? (collapsedLayers.has(node.id) ? '›' : '⌄') : ''}</span><span class="layer-type-icon">${icon}</span><span class="layer-name">${escapeHtml(node.name)}</span><button type="button" class="layer-rename" data-rename-layer aria-label="修改 ${escapeHtml(node.name)} 的名称" title="修改名称">✎</button><span class="layer-order"><button type="button" data-layer-order="up" aria-label="${escapeHtml(node.name)} 同级顺序上移" title="同级顺序上移" ${index===siblings.length-1?'disabled':''}>↑</button><button type="button" data-layer-order="down" aria-label="${escapeHtml(node.name)} 同级顺序下移" title="同级顺序下移" ${index===0?'disabled':''}>↓</button></span><span class="layer-eye">${node.visible ? '◉' : '⊘'}</span></div>`;
   }).join('');
   $('layer-count').textContent = `${nodes.length} 个图层`;
   renderParentOptions();
@@ -329,9 +338,11 @@ function renderSelection() {
   const node = !multi ? getNode(selected[0]) : null;
   const handles = multi ? '' : '<span class="handle nw" data-handle="nw"></span><span class="handle n" data-handle="n"></span><span class="handle ne" data-handle="ne"></span><span class="handle e" data-handle="e"></span><span class="handle se" data-handle="se"></span><span class="handle s" data-handle="s"></span><span class="handle sw" data-handle="sw"></span><span class="handle w" data-handle="w"></span><span class="rotation-stem"></span><span class="rotate-handle" data-handle="rotate" title="拖动旋转"></span>';
   const toolsBelow = node && bounds.y < 42/zoom;
-  const toolsX = Math.max(112/zoom,Math.min(BOARD.width-112/zoom,bounds.x+bounds.w/2));
+  const toolsX = Math.max(140/zoom,Math.min(BOARD.width-140/zoom,bounds.x+bounds.w/2));
   const toolsY = toolsBelow ? bounds.y+bounds.h+9/zoom : bounds.y;
-  const quickTools = node ? `<div class="selection-tools ${toolsBelow?'below':''}" style="left:${toolsX}px;top:${toolsY}px;--quick-scale:${1/zoom}"><label>宽<input data-quick="w" type="number" value="${Math.round(node.w)}" aria-label="宽度" /></label><label>高<input data-quick="h" type="number" value="${Math.round(node.h)}" aria-label="高度" /></label><label>旋<input data-quick="rotation" type="number" value="${Math.round(node.rotation || 0)}" aria-label="旋转角度" /></label><button type="button" data-turn="-15" title="逆时针旋转 15 度">↶</button><button type="button" data-turn="15" title="顺时针旋转 15 度">↷</button></div>` : '';
+  const siblings=node?childrenOf(node.parent):[],siblingIndex=node?siblings.findIndex(item=>item.id===node.id):-1;
+  const indentTarget=node&&siblingIndex>0?siblings[siblingIndex-1]:null;
+  const quickTools = node ? `<div class="selection-tools ${toolsBelow?'below':''}" style="left:${toolsX}px;top:${toolsY}px;--quick-scale:${1/zoom}"><label>宽<input data-quick="w" type="number" value="${Math.round(node.w)}" aria-label="宽度" /></label><label>高<input data-quick="h" type="number" value="${Math.round(node.h)}" aria-label="高度" /></label><label>旋<input data-quick="rotation" type="number" value="${Math.round(node.rotation || 0)}" aria-label="旋转角度" /></label><button type="button" data-turn="-15" title="逆时针旋转 15 度">↶</button><button type="button" data-turn="15" title="顺时针旋转 15 度">↷</button><i class="quick-tools-divider"></i><button type="button" data-hierarchy="up" aria-label="提升一个层级" title="提升一个层级" ${!node.parent?'disabled':''}>↰</button><button type="button" data-hierarchy="down" aria-label="降低一个层级" title="降低一个层级${indentTarget?.type==='frame'?`，放入${escapeHtml(indentTarget.name)}`:'（前一个同级项不是容器）'}" ${indentTarget?.type!=='frame'?'disabled':''}>↳</button></div>` : '';
   const guideMarkup = guides.map(guide => guide.axis === 'x' ? `<span class="snap-guide vertical" style="left:${guide.position}px"></span>` : `<span class="snap-guide horizontal" style="top:${guide.position}px"></span>`).join('');
   selectionLayer.innerHTML = `${guideMarkup}<div class="selection-box ${multi ? 'multi' : ''}" style="left:${bounds.x}px;top:${bounds.y}px;width:${Math.max(bounds.w,1)}px;height:${Math.max(bounds.h,1)}px">${handles}</div>${quickTools}`;
 }
@@ -598,7 +609,18 @@ function moveNodeToParent(id,parentId) {
   if(parent&&(parent.id===node.id||descendants(node.id).includes(parent.id)))return;
   const position=world(node),local=parent?localPosition(parent,position.x,position.y):position;
   node.parent=parent?.id||null;node.x=local.x;node.y=local.y;
-  render();updatePanels();pushHistory();
+  if(parent)collapsedLayers.delete(parent.id);
+  render();updatePanels();pushHistory();revealSelectedLayer();
+}
+function changeHierarchy(id,direction){
+  const node=getNode(id);if(!node)return;
+  if(direction==='up'){
+    if(!node.parent)return;
+    const parent=getNode(node.parent);moveNodeToParent(id,parent?.parent||null);return;
+  }
+  const siblings=childrenOf(node.parent),index=siblings.findIndex(item=>item.id===id),target=index>0?siblings[index-1]:null;
+  if(!target||target.type!=='frame')return;
+  moveNodeToParent(id,target.id);
 }
 function addPreset(kind) {
   const parentId=insertionParentId;
@@ -679,23 +701,63 @@ function setCanvasSize() {
 }
 function setupMobile() {
   const layers=$('layers-panel'), inspector=$('inspector-panel'), dimmer=$('mobile-dimmer');
+  const compact=()=>window.matchMedia('(max-width:760px), (max-height:600px) and (orientation:landscape)').matches;
   function close(){layers.classList.remove('mobile-open');inspector.classList.remove('mobile-open');dimmer.classList.remove('show');}
   function closeInspector(){
     close();
-    if (window.matchMedia('(min-width: 761px)').matches) document.querySelector('.workspace').classList.add('inspector-collapsed');
+    if (!compact()) document.querySelector('.workspace').classList.add('inspector-collapsed');
   }
   openInspector = () => {
     document.querySelector('.workspace').classList.remove('inspector-collapsed');
-    if (window.matchMedia('(max-width: 760px)').matches) {
+    if (compact()) {
       layers.classList.remove('mobile-open');
       inspector.classList.add('mobile-open');
       dimmer.classList.add('show');
     }
   };
-  $('mobile-layers').addEventListener('click',()=>{const open=!layers.classList.contains('mobile-open');close();if(open){layers.classList.add('mobile-open');dimmer.classList.add('show');}});
+  $('mobile-layers').addEventListener('click',()=>{const open=!layers.classList.contains('mobile-open');close();if(open){layers.classList.add('mobile-open');dimmer.classList.add('show');revealSelectedLayer();}});
   $('mobile-inspector').addEventListener('click',()=>{const open=!inspector.classList.contains('mobile-open');close();if(open){inspector.classList.add('mobile-open');dimmer.classList.add('show');}});
   $('inspector-close').addEventListener('click',closeInspector);dimmer.addEventListener('click',close);
+  const syncLayout=()=>{if(!compact())close();};
+  window.addEventListener('resize',syncLayout);
+  window.addEventListener('orientationchange',syncLayout);
 }
+
+const GUIDE_KEY='233-ui-editor-guide-seen-v1';
+const guideSteps=[
+  {icon:'▣',title:'认识画布',description:'画布是游戏界面的工作区。选择页面后，可在属性面板调整画布宽高；滚轮或缩放按钮可改变视图比例。',tip:'画布缩放只改变编辑视图，不会改变组件的实际尺寸。'},
+  {icon:'＋',title:'添加界面元素',description:'用工具栏添加文本、容器和按钮，也可以打开“素材”选择游戏常用样式或整组推荐组件。',tip:'新增元素会放入当前指定的图层；拖到画布上可以决定初始位置。'},
+  {icon:'▤',title:'用图层组织界面',description:'左侧图层树按父子关系展示场景、HUD、操作区和其中的组件。用“＋”添加根分组或子分组，也可调整层级顺序。',tip:'选中画布中的组件后，可在属性面板更改它所属的图层。'},
+  {icon:'⌖',title:'选中后直接编辑',description:'点选组件即可移动；选中后可拖动控制点缩放或旋转，也能在属性面板精确修改位置、尺寸、颜色和对齐。',tip:'按住 Shift 可以多选组件，再使用对齐操作。'},
+  {icon:'✋',title:'触屏与画布操作',description:'手机上可双指捏合缩放、双指移动画布；点底部图层或属性按钮可打开侧边面板。电脑上可用滚轮缩放，选择平移工具后拖动画布。',tip:'手机单指拖动选中的组件；手势操作针对画布视图。'},
+  {icon:'↶',title:'预览、回退与继续',description:'用顶部预览检查界面效果，撤销/重做或从页面信息中回看历史版本。项目会自动保存在当前浏览器。',tip:'本地保存不会自动同步到其他设备；重新打开引导可点击顶部“？”按钮。'}
+];
+let guideIndex=0;
+function renderGuide(){
+  const step=guideSteps[guideIndex];
+  $('guide-step-label').textContent=`快速上手 · ${guideIndex+1} / ${guideSteps.length}`;
+  $('guide-progress').style.width=`${(guideIndex+1)/guideSteps.length*100}%`;
+  $('guide-icon').textContent=step.icon;$('guide-title').textContent=step.title;
+  $('guide-description').textContent=step.description;$('guide-tip').textContent=step.tip;
+  $('guide-back').disabled=guideIndex===0;
+  $('guide-next').innerHTML=guideIndex===guideSteps.length-1?'开始使用 <span>✓</span>':'下一步 <span>→</span>';
+}
+function openGuide(){
+  if(previewMode){previewMode=false;document.body.classList.remove('preview-mode');$('preview').innerHTML='<span class="preview-icon">▷</span><span>预览</span>';}
+  guideIndex=0;renderGuide();$('guide-overlay').classList.remove('hidden');$('guide-next').focus();
+}
+function closeGuide(){
+  $('guide-overlay').classList.add('hidden');
+  try{localStorage.setItem(GUIDE_KEY,'1');}catch{}
+  $('guide-open').focus();
+}
+$('guide-open').addEventListener('click',openGuide);
+$('guide-close').addEventListener('click',closeGuide);
+$('guide-skip').addEventListener('click',closeGuide);
+$('guide-back').addEventListener('click',()=>{if(guideIndex>0){guideIndex--;renderGuide();}});
+$('guide-next').addEventListener('click',()=>{if(guideIndex<guideSteps.length-1){guideIndex++;renderGuide();}else closeGuide();});
+$('guide-overlay').addEventListener('click',event=>{if(event.target===$('guide-overlay'))closeGuide();});
+document.addEventListener('keydown',event=>{if($('guide-overlay').classList.contains('hidden'))return;if(event.key==='Escape'){event.preventDefault();closeGuide();}else if(event.key==='ArrowRight'&&guideIndex<guideSteps.length-1){guideIndex++;renderGuide();}else if(event.key==='ArrowLeft'&&guideIndex>0){guideIndex--;renderGuide();}});
 
 function deleteActivePage() {
   if (activeProject.pages.length < 2) { showToast('项目至少保留一个页面'); return; }
@@ -733,7 +795,7 @@ document.addEventListener('pointerdown',event=>{if(!$('context-menu').contains(e
  function applyQuickValue(field,commit=false){const node=getNode(selected[0]),value=Number(field.value);if(!node||!Number.isFinite(value))return;const key=field.dataset.quick;node[key]=key==='w'||key==='h'?Math.max(1,value):value;const element=nodeLayer.querySelector(`[data-node="${CSS.escape(node.id)}"]`);if(element){if(key==='w')element.style.width=`${node.w}px`;else if(key==='h')element.style.height=`${node.h}px`;else element.style.transform=`rotate(${node.rotation}deg)`;}clearTimeout(applyQuickValue.timer);if(commit){render();updatePanels();pushHistory();return;}applyQuickValue.timer=setTimeout(()=>{if(selected.length===1){render();updatePanels();pushHistory();}},650);}
  selectionLayer.addEventListener('input',event=>{const field=event.target.closest('[data-quick]');if(field&&selected.length===1)applyQuickValue(field);});
  selectionLayer.addEventListener('change',event=>{const field=event.target.closest('[data-quick]');if(field&&selected.length===1)applyQuickValue(field,true);});
- selectionLayer.addEventListener('click',event=>{const button=event.target.closest('[data-turn]');if(!button||selected.length!==1)return;const node=getNode(selected[0]);commitTransform(()=>node.rotation=(node.rotation||0)+Number(button.dataset.turn));});
+ selectionLayer.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;if(button.dataset.turn&&selected.length===1){const node=getNode(selected[0]);commitTransform(()=>node.rotation=(node.rotation||0)+Number(button.dataset.turn));return;}if(button.dataset.hierarchy&&selected.length===1)changeHierarchy(selected[0],button.dataset.hierarchy);});
  selectionLayer.addEventListener('pointerdown',event=>{if(event.target.closest('.selection-tools'))event.stopPropagation();});
  $('canvas-viewport').addEventListener('wheel',event=>{if(event.target.closest('input,select,textarea,.selection-tools'))return;event.preventDefault();manualZoom=true;const factor=Math.exp(-event.deltaY*.0015);zoomAt(zoom*factor,event.clientX,event.clientY);},{passive:false});
 artboard.addEventListener('dragover',event=>{event.preventDefault();artboard.classList.add('drop-ready');});
@@ -839,3 +901,4 @@ document.addEventListener('keydown',event=>{
 setupMobile();renderProjectMenu();renderPageOptions();$('canvas-width').value=BOARD.width;$('canvas-height').value=BOARD.height;artboard.style.width=`${BOARD.width}px`;artboard.style.height=`${BOARD.height}px`;workspace.style.setProperty('--board-width',`${BOARD.width}px`);document.querySelector('.artboard-size').textContent=`${BOARD.width} × ${BOARD.height}`;document.querySelector('.preview-copy span').textContent=`横屏 · ${BOARD.width} × ${BOARD.height}`;saveDocument();artboard.classList.toggle('show-grid',gridVisible);setZoom(Math.min(.88,($('canvas-viewport').clientWidth-44)/BOARD.width));
 window.addEventListener('resize',()=>{if(!manualZoom)setZoom(Math.min(.88,($('canvas-viewport').clientWidth-44)/BOARD.width));});
 render();updatePanels();
+try{if(!localStorage.getItem(GUIDE_KEY))setTimeout(openGuide,500);}catch{}

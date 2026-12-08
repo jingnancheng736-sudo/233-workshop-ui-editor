@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f6f7" />
     <title>233 工坊 · 游戏 UI 编辑器</title>
-    <link rel="stylesheet" href="styles.css?v=layer-rename-2" />
+    <link rel="stylesheet" href="styles.css?v=mobile-responsive-5" />
   </head>
   <body>
     <div class="app-shell">
@@ -29,6 +29,7 @@
           <span class="save-dot"></span><span id="save-state">已保存</span>
         </div>
         <div class="top-actions">
+          <button class="icon-button guide-open-button" id="guide-open" title="新手引导" aria-label="打开新手引导">?</button>
           <button class="icon-button history-button" id="undo" title="撤销 (Ctrl/⌘ Z)" aria-label="撤销">↶</button>
           <button class="icon-button history-button" id="redo" title="重做 (Ctrl/⌘ Shift Z)" aria-label="重做">↷</button>
           <i class="top-divider hide-small"></i>
@@ -136,6 +137,18 @@
         <button type="button" role="menuitem" data-menu-action="delete"><span>⌫</span>删除<kbd>Delete</kbd></button>
       </div>
       <div class="mobile-dimmer" id="mobile-dimmer"></div>
+      <section class="guide-overlay hidden" id="guide-overlay" role="dialog" aria-modal="true" aria-labelledby="guide-title" aria-describedby="guide-description">
+        <div class="guide-card">
+          <div class="guide-card-top"><span class="guide-mark" aria-hidden="true">233</span><button class="plain-icon" id="guide-close" type="button" aria-label="关闭新手引导">×</button></div>
+          <div class="guide-progress-copy"><span id="guide-step-label">快速上手 · 1 / 6</span><span>新手引导</span></div>
+          <div class="guide-progress-track"><i id="guide-progress"></i></div>
+          <div class="guide-icon" id="guide-icon" aria-hidden="true">▣</div>
+          <h2 id="guide-title">认识画布</h2>
+          <p id="guide-description"></p>
+          <div class="guide-tip" id="guide-tip"></div>
+          <div class="guide-actions"><button id="guide-skip" type="button" class="guide-skip">跳过引导</button><div><button id="guide-back" type="button" class="guide-back">上一步</button><button id="guide-next" type="button" class="guide-next">下一步 <span>→</span></button></div></div>
+        </div>
+      </section>
       <dialog class="project-dialog" id="project-dialog" aria-labelledby="project-dialog-title">
         <form method="dialog" id="project-form">
           <h2 id="project-dialog-title">新建项目</h2>
@@ -154,6 +167,6 @@
         </form>
       </dialog>
     </div>
-    <script src="app.js?v=layer-rename-2"></script>
+    <script src="app.js?v=mobile-responsive-5"></script>
   </body>
 </html>
