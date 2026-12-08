@@ -89,6 +89,7 @@ let nodes = structuredClone(activePage.nodes);
 BOARD.width = activePage.width;
 BOARD.height = activePage.height;
 let selected = [];
+let inspectorView = 'page';
 let history = activePage.history?.length ? clone(activePage.history) : [{ value:JSON.stringify({nodes,width:BOARD.width,height:BOARD.height}), label:'初始版本', time:Date.now() }];
 let historyIndex = Math.max(0, history.length - 1);
 let zoom = 1;
@@ -161,9 +162,14 @@ function pushHistory() {
   updateHistoryButtons(); $('save-state').textContent = '保存中…';saveDocument();
   clearTimeout(pushHistory.timer); pushHistory.timer = setTimeout(() => $('save-state').textContent = '已保存', 650);
 }
-function updateHistoryButtons() { $('undo').disabled = historyIndex <= 0; $('redo').disabled = historyIndex >= history.length - 1; }
+function updateHistoryButtons() {
+  const canUndo=historyIndex>0,canRedo=historyIndex<history.length-1;
+  $('undo').disabled=!canUndo;$('mobile-undo').disabled=!canUndo;
+  $('redo').disabled=!canRedo;$('mobile-redo').disabled=!canRedo;
+}
 function setSelection(ids) {
   selected = [...new Set(ids)].filter(id => getNode(id));
+  inspectorView = selected.length ? 'element' : 'page';
   selected.forEach(id=>{let parent=getNode(getNode(id)?.parent);while(parent){collapsedLayers.delete(parent.id);parent=getNode(parent.parent);}});
   if (selected.length) openInspector();
   render(); updatePanels();
@@ -350,10 +356,16 @@ function render() { renderLayers(); renderNodes(); updateHistoryButtons(); }
 function updatePanels() {
   const isSingle = selected.length === 1;
   const hasSelection = selected.length > 0;
-  $('page-properties').classList.toggle('hidden', hasSelection);
-  $('element-properties').classList.toggle('hidden', !hasSelection);
+  const showElementProperties = hasSelection && inspectorView === 'element';
+  $('page-properties').classList.toggle('hidden', showElementProperties);
+  $('element-properties').classList.toggle('hidden', !showElementProperties);
   $('element-properties').classList.toggle('is-multi', hasSelection && !isSingle);
-  $('inspector-title').textContent = isSingle ? '元素' : hasSelection ? '多选' : '页面';
+  $('inspector-title').textContent = showElementProperties ? (isSingle ? '元件' : '多选') : '页面';
+  document.querySelectorAll('[data-inspector-view]').forEach(button => {
+    const isActive = button.dataset.inspectorView === (showElementProperties ? 'element' : 'page');
+    button.setAttribute('aria-selected', String(isActive));
+    button.disabled = button.dataset.inspectorView === 'element' && !hasSelection;
+  });
   if (isSingle) {
     const node = getNode(selected[0]); const p = world(node);
     $('object-name').textContent = node.name; $('object-type').textContent = ({ frame:'容器', text:'文本', button:'按钮', shape:'图形' })[node.type];
@@ -533,15 +545,29 @@ function touchDistance(points) {
   const values=[...points.values()];
   return values.length>1?Math.hypot(values[0].x-values[1].x,values[0].y-values[1].y):0;
 }
+function touchAngle(points) {
+  const values=[...points.values()];
+  return values.length>1?Math.atan2(values[1].y-values[0].y,values[1].x-values[0].x):0;
+}
+function angleDelta(next, start) {
+  let delta=(next-start)*180/Math.PI;
+  if(delta>180)delta-=360;
+  if(delta<-180)delta+=360;
+  return delta;
+}
 function handleTouchStart(event) {
   if(event.pointerType!=='touch')return;
-  touchPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  const hitNode=event.target.closest('[data-node]')?.dataset.node||null;
+  touchPointers.set(event.pointerId,{x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,time:Date.now(),nodeId:hitNode});
   if(touchPointers.size!==2)return;
   event.preventDefault();event.stopPropagation();
   if(drag?.kind==='pan')$('canvas-viewport').classList.remove('panning');
   if(drag?.changed)pushHistory();
   drag=null;guides=[];render();updatePanels();
-  touchGesture={mode:'pinch',center:touchCenter(touchPointers),distance:Math.max(1,touchDistance(touchPointers))};
+  const points=[...touchPointers.values()];
+  const targetId=points[0].nodeId&&points[0].nodeId===points[1].nodeId&&selected.length===1&&selected[0]===points[0].nodeId?points[0].nodeId:null;
+  const angle=touchAngle(touchPointers);
+  touchGesture={mode:'pinch',center:touchCenter(touchPointers),distance:Math.max(1,touchDistance(touchPointers)),angle,startAngle:angle,targetId,startRotation:targetId?(getNode(targetId).rotation||0):0,changed:false};
   for(const id of touchPointers.keys())try{$('canvas-viewport').setPointerCapture(id);}catch{}
 }
 function handleTouchMove(event) {
@@ -560,20 +586,31 @@ function handleTouchMove(event) {
     canvasPan.x+=center.x-(after.left+ratioX*after.width);
     canvasPan.y+=center.y-(after.top+ratioY*after.height);
     applyCanvasPan();
-    touchGesture={mode:'pinch',center,distance};
+    const delta=angleDelta(touchAngle(touchPointers),touchGesture.startAngle);
+    if(touchGesture.targetId){
+      const node=getNode(touchGesture.targetId);
+      if(node){node.rotation=touchGesture.startRotation+delta;touchGesture.changed ||= Math.abs(delta)>.5;renderNodes();updatePanels();}
+    }
+    touchGesture={...touchGesture,mode:'pinch',center,distance};
   }else{
     canvasPan.x+=center.x-touchGesture.center.x;
     canvasPan.y+=center.y-touchGesture.center.y;
     applyCanvasPan();
-    touchGesture={mode:'pan',center,distance:0};
+    touchGesture={...touchGesture,mode:'pan',center,distance:0};
   }
 }
 function handleTouchEnd(event) {
   if(event.pointerType!=='touch'||!touchPointers.has(event.pointerId))return;
   if(touchGesture){event.preventDefault();event.stopPropagation();}
+  const released=touchPointers.get(event.pointerId);
+  const wasGesture=Boolean(touchGesture);
   touchPointers.delete(event.pointerId);
-  if(!touchPointers.size){touchGesture=null;render();updatePanels();return;}
-  if(touchGesture){touchGesture={mode:'pan',center:touchCenter(touchPointers),distance:0};}
+  if(!wasGesture&&released?.nodeId&&Date.now()-released.time<600&&Math.hypot(event.clientX-released.startX,event.clientY-released.startY)<10){
+    if(!selected.includes(released.nodeId))setSelection([released.nodeId]);
+    else openInspector();
+  }
+  if(!touchPointers.size){if(touchGesture?.changed)pushHistory();touchGesture=null;render();updatePanels();return;}
+  if(touchGesture){touchGesture={...touchGesture,mode:'pan',center:touchCenter(touchPointers),distance:0};}
 }
 function addLayerGroup(parentId=null) {
   const parent=getNode(parentId);
@@ -723,6 +760,13 @@ function setupMobile() {
   window.addEventListener('orientationchange',syncLayout);
 }
 
+document.querySelectorAll('[data-inspector-view]').forEach(button=>button.addEventListener('click',()=>{
+  if(button.dataset.inspectorView==='element'&&!selected.length)return;
+  inspectorView=button.dataset.inspectorView;
+  updatePanels();
+  openInspector();
+}));
+
 const GUIDE_KEY='233-ui-editor-guide-seen-v1';
 const guideSteps=[
   {icon:'▣',title:'认识画布',description:'画布是游戏界面的工作区。选择页面后，可在属性面板调整画布宽高；滚轮或缩放按钮可改变视图比例。',tip:'画布缩放只改变编辑视图，不会改变组件的实际尺寸。'},
@@ -840,7 +884,8 @@ $('layer-tree').addEventListener('pointerup',event=>{
 $('layer-tree').addEventListener('dblclick',event=>{const label=event.target.closest('.layer-name'),row=label?.closest('[data-layer]');if(row){event.preventDefault();event.stopPropagation();startLayerRename(row.dataset.layer);}});
 $('layer-tree').addEventListener('contextmenu',event=>{const row=event.target.closest('[data-layer]');if(row)showContextMenu(event,row.dataset.layer,'layer');});
 $('layer-search').addEventListener('input',renderLayers);
-$('undo').addEventListener('click',()=>restoreHistory(-1));$('redo').addEventListener('click',()=>restoreHistory(1));
+ $('undo').addEventListener('click',()=>restoreHistory(-1));$('redo').addEventListener('click',()=>restoreHistory(1));
+ $('mobile-undo').addEventListener('click',()=>restoreHistory(-1));$('mobile-redo').addEventListener('click',()=>restoreHistory(1));
  $('add-text').addEventListener('click',()=>addNode('text'));$('add-box').addEventListener('click',()=>addNode('frame'));$('add-button').addEventListener('click',()=>addNode('button'));
  $('add-menu').addEventListener('click',()=>{const menu=$('layer-add-menu'),open=menu.classList.contains('hidden');menu.classList.toggle('hidden',!open);$('add-menu').setAttribute('aria-expanded',String(open));});
  $('layer-add-menu').addEventListener('click',event=>{const action=event.target.closest('[data-add-layer]')?.dataset.addLayer;if(!action)return;$('layer-add-menu').classList.add('hidden');$('add-menu').setAttribute('aria-expanded','false');const selectedNode=getNode(selected[0]);if(action==='root')addLayerGroup();else if(action==='child')addLayerGroup(selectedNode?.type==='frame'?selectedNode.id:selectedNode?.parent||null);else{$('asset-menu').classList.remove('hidden');$('asset-menu-toggle').setAttribute('aria-expanded','true');}});
