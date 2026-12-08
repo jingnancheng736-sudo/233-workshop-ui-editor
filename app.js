@@ -555,11 +555,15 @@ function angleDelta(next, start) {
   return delta;
 }
 function handleTouchStart(event) {
-  if(event.pointerType!=='touch')return;
-  const hitNode=event.target.closest('[data-node]')?.dataset.node||null;
-  touchPointers.set(event.pointerId,{x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,time:Date.now(),nodeId:hitNode});
-  if(touchPointers.size!==2)return;
+  for(const touch of event.changedTouches){
+    if(touchPointers.size>=2)break;
+    const target=touch.target instanceof Element?touch.target:null;
+    const hitNode=target?.closest('[data-node]')?.dataset.node||null;
+    touchPointers.set(touch.identifier,{x:touch.clientX,y:touch.clientY,startX:touch.clientX,startY:touch.clientY,time:Date.now(),nodeId:hitNode});
+  }
+  if(touchPointers.size<2)return;
   event.preventDefault();event.stopPropagation();
+  if(touchGesture)return;
   if(drag?.kind==='pan')$('canvas-viewport').classList.remove('panning');
   if(drag?.changed)pushHistory();
   drag=null;guides=[];render();updatePanels();
@@ -567,11 +571,12 @@ function handleTouchStart(event) {
   const targetId=points[0].nodeId&&points[0].nodeId===points[1].nodeId&&selected.length===1&&selected[0]===points[0].nodeId?points[0].nodeId:null;
   const angle=touchAngle(touchPointers);
   touchGesture={mode:'pinch',center:touchCenter(touchPointers),distance:Math.max(1,touchDistance(touchPointers)),angle,startAngle:angle,targetId,startRotation:targetId?(getNode(targetId).rotation||0):0,changed:false};
-  for(const id of touchPointers.keys())try{$('canvas-viewport').setPointerCapture(id);}catch{}
 }
 function handleTouchMove(event) {
-  if(event.pointerType!=='touch'||!touchPointers.has(event.pointerId))return;
-  touchPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  for(const touch of event.changedTouches){
+    const point=touchPointers.get(touch.identifier);
+    if(point)touchPointers.set(touch.identifier,{...point,x:touch.clientX,y:touch.clientY});
+  }
   if(!touchGesture)return;
   event.preventDefault();event.stopPropagation();manualZoom=true;
   const center=touchCenter(touchPointers);
@@ -599,14 +604,15 @@ function handleTouchMove(event) {
   }
 }
 function handleTouchEnd(event) {
-  if(event.pointerType!=='touch'||!touchPointers.has(event.pointerId))return;
-  if(touchGesture){event.preventDefault();event.stopPropagation();}
-  const released=touchPointers.get(event.pointerId);
   const wasGesture=Boolean(touchGesture);
-  touchPointers.delete(event.pointerId);
-  if(!wasGesture&&released?.nodeId&&Date.now()-released.time<600&&Math.hypot(event.clientX-released.startX,event.clientY-released.startY)<10){
-    if(!selected.includes(released.nodeId))setSelection([released.nodeId]);
-    else openInspector();
+  if(wasGesture){event.preventDefault();event.stopPropagation();}
+  for(const touch of event.changedTouches){
+    const released=touchPointers.get(touch.identifier);
+    if(!wasGesture&&released?.nodeId&&Date.now()-released.time<600&&Math.hypot(touch.clientX-released.startX,touch.clientY-released.startY)<10){
+      if(!selected.includes(released.nodeId))setSelection([released.nodeId]);
+      else openInspector();
+    }
+    touchPointers.delete(touch.identifier);
   }
   if(!touchPointers.size){if(touchGesture?.changed)pushHistory();touchGesture=null;render();updatePanels();return;}
   if(touchGesture){touchGesture={...touchGesture,mode:'pan',center:touchCenter(touchPointers),distance:0};}
@@ -814,10 +820,10 @@ function deleteActivePage() {
 }
 
 const canvasViewport=$('canvas-viewport');
-canvasViewport.addEventListener('pointerdown',handleTouchStart,true);
-canvasViewport.addEventListener('pointermove',handleTouchMove,true);
-canvasViewport.addEventListener('pointerup',handleTouchEnd,true);
-canvasViewport.addEventListener('pointercancel',handleTouchEnd,true);
+canvasViewport.addEventListener('touchstart',handleTouchStart,{capture:true,passive:false});
+canvasViewport.addEventListener('touchmove',handleTouchMove,{capture:true,passive:false});
+canvasViewport.addEventListener('touchend',handleTouchEnd,{capture:true,passive:false});
+canvasViewport.addEventListener('touchcancel',handleTouchEnd,{capture:true,passive:false});
 nodeLayer.addEventListener('pointerdown',onNodeDown);
 nodeLayer.addEventListener('contextmenu',event=>{const node=event.target.closest('[data-node]');if(node)showContextMenu(event,node.dataset.node);});
 selectionLayer.addEventListener('pointerdown',onSelectionDown);
