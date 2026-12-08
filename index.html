@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f6f7" />
+    <title>233 工坊 · 游戏 UI 编辑器</title>
+    <link rel="stylesheet" href="styles.css?v=layer-rename-2" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="brand-copy"><strong>233工坊</strong><span>游戏 UI 编辑器</span></div>
+          <i class="top-divider"></i>
+          <div class="project-switcher-wrap">
+            <button class="project-switcher" id="project-menu-toggle" type="button" aria-expanded="false" aria-haspopup="true"><span id="active-project-name">林间营地</span><span class="tiny-chevron">⌄</span></button>
+            <div class="project-menu hidden" id="project-menu" role="menu" aria-label="项目">
+              <div class="project-menu-heading">最近项目</div>
+              <div id="project-list"></div>
+              <div class="project-menu-rule"></div>
+              <button class="new-project-button" id="new-project-open" type="button"><span>＋</span>新建项目</button>
+            </div>
+          </div>
+          <button class="file-name" title="界面名称">林间营地 HUD <span class="tiny-chevron">⌄</span></button>
+        </div>
+        <div class="top-center">
+          <span class="save-dot"></span><span id="save-state">已保存</span>
+        </div>
+        <div class="top-actions">
+          <button class="icon-button history-button" id="undo" title="撤销 (Ctrl/⌘ Z)" aria-label="撤销">↶</button>
+          <button class="icon-button history-button" id="redo" title="重做 (Ctrl/⌘ Shift Z)" aria-label="重做">↷</button>
+          <i class="top-divider hide-small"></i>
+          <button class="share-button" id="preview"><span class="preview-icon">▷</span><span>预览</span></button>
+          <button class="publish-button" id="publish">发布 <span>↗</span></button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="layers-panel side-panel" id="layers-panel">
+          <div class="panel-heading"><div><span class="panel-kicker">界面结构</span><h2>图层</h2></div><div class="layer-add-wrap"><button class="plain-icon" id="add-menu" title="添加图层" aria-label="添加图层" aria-expanded="false">＋</button><div id="layer-add-menu" class="layer-add-menu hidden" role="menu"><button type="button" data-add-layer="root">＋ 新建根分组</button><button type="button" data-add-layer="child">↳ 新建子分组</button><button type="button" data-add-layer="element">▧ 添加元素到此层</button></div></div></div>
+          <div class="layer-search"><span>⌕</span><input id="layer-search" placeholder="搜索图层" aria-label="搜索图层" /><kbd>⌘ K</kbd></div>
+          <div class="layers-scroll"><div id="layer-tree" class="layer-tree"></div></div>
+          <div class="panel-foot"><span class="foot-swatch"></span><span>游戏界面</span><span class="foot-count" id="layer-count">0 个图层</span></div>
+        </aside>
+
+        <section class="editor-area">
+          <div class="editor-toolbar">
+            <div class="tool-group mode-tools">
+              <button class="tool-button active" id="select-tool" title="选择组件：点击、移动和调整组件" aria-label="选择组件"><span class="cursor-glyph">↖</span><span class="mode-label">选择</span></button>
+              <button class="tool-button" id="hand-tool" title="平移画布：按住并拖动画布视野" aria-label="平移画布"><span>✋</span><span class="mode-label">平移</span></button>
+            </div>
+            <i class="toolbar-divider"></i>
+            <div class="tool-group insert-tools">
+              <button class="tool-button text-tool" id="add-text" title="添加文本；可拖到画布" draggable="true"><span class="t-glyph">T</span><span class="tool-label">文本</span></button>
+              <div class="shape-tool-wrap">
+                <button class="tool-button" id="add-box" title="添加矩形容器；可拖到画布" draggable="true"><span class="shape-glyph"></span><span class="tool-label">容器</span></button>
+                <button class="tool-button shape-menu-toggle" id="shape-menu-toggle" title="选择容器形状" aria-label="选择容器形状" aria-expanded="false">⌄</button>
+                <div class="shape-menu hidden" id="shape-menu" role="menu" aria-label="容器形状">
+                  <button type="button" role="menuitem" data-add-shape="rect"><span>▭</span>矩形</button>
+                  <button type="button" role="menuitem" data-add-shape="circle"><span>◯</span>圆形</button>
+                  <button type="button" role="menuitem" data-add-shape="triangle"><span>△</span>三角形</button>
+                  <button type="button" role="menuitem" data-add-shape="custom"><span>⬡</span>绘制自定义形状</button>
+                </div>
+              </div>
+              <button class="tool-button" id="add-button" title="添加按钮；可拖到画布" draggable="true"><span class="button-glyph"></span><span class="tool-label">按钮</span></button>
+              <div class="asset-tool-wrap"><button class="tool-button asset-menu-toggle" id="asset-menu-toggle" title="打开游戏 UI 素材库" aria-expanded="false"><span>素材</span><span>⌄</span></button><div class="asset-menu hidden" id="asset-menu" role="menu" aria-label="游戏 UI 素材库">
+                <div class="asset-menu-heading">插入位置</div><select id="insert-parent" aria-label="新增元素放入图层"></select>
+                <div class="asset-menu-heading">文本</div><button type="button" data-asset="text" data-text-style="title"><span class="asset-icon text-icon">T</span><span><strong>标题文本</strong><small>界面标题、模块名称</small></span></button><button type="button" data-asset="text" data-text-style="body"><span class="asset-icon text-icon">≡</span><span><strong>说明文本</strong><small>任务描述、操作提示</small></span></button><button type="button" data-asset="text" data-text-style="number"><span class="asset-icon text-icon">#</span><span><strong>数值文本</strong><small>等级、资源与状态数值</small></span></button>
+                <div class="asset-menu-heading">容器</div><div class="asset-shape-grid"><button type="button" data-asset="rect">▭<small>矩形</small></button><button type="button" data-asset="circle">◯<small>圆形</small></button><button type="button" data-asset="triangle">△<small>三角形</small></button><button type="button" data-asset="custom">⬡<small>自定义</small></button></div>
+                <div class="asset-menu-heading">按钮</div><button type="button" data-asset="button" data-button-style="primary"><span class="asset-icon button-primary-icon">●</span><span><strong>主操作按钮</strong><small>确认、攻击、领取奖励</small></span></button><button type="button" data-asset="button" data-button-style="secondary"><span class="asset-icon button-secondary-icon">○</span><span><strong>技能按钮</strong><small>圆形快捷操作</small></span></button><button type="button" data-asset="button" data-button-style="quiet"><span class="asset-icon button-quiet-icon">·</span><span><strong>次要按钮</strong><small>取消、返回、更多操作</small></span></button>
+                <div class="asset-menu-heading">游戏场景推荐</div><button type="button" data-preset="status"><span class="asset-icon status-icon">♥</span><span><strong>玩家状态栏</strong><small>头像、等级、生命与能量</small></span></button><button type="button" data-preset="skills"><span class="asset-icon skill-icon">✦</span><span><strong>技能按钮组</strong><small>技能与普攻快捷操作</small></span></button><button type="button" data-preset="quest"><span class="asset-icon quest-icon">!</span><span><strong>任务提示框</strong><small>任务标题与目标说明</small></span></button>
+              </div></div>
+            </div>
+            <button class="tool-button clipboard-paste" id="toolbar-paste" title="粘贴 (Ctrl/⌘ V)" aria-label="粘贴" disabled>⎘</button>
+            <div class="toolbar-spacer"></div>
+            <button class="tool-button" id="toggle-grid" title="切换网格"><span class="grid-glyph">▦</span><span class="tool-label">网格</span></button>
+            <i class="toolbar-divider"></i>
+            <div class="zoom-control"><button id="zoom-out" aria-label="缩小">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="放大">＋</button></div>
+            <button class="fit-button" id="fit-canvas" title="适应画布">适应</button>
+          </div>
+
+          <div class="canvas-viewport" id="canvas-viewport">
+            <div class="canvas-workspace" id="canvas-workspace">
+              <div class="artboard-label"><span class="device-icon">▱</span><select id="page-select" aria-label="切换页面"></select><button class="add-page-button" id="add-page" title="新建页面" aria-label="新建页面">＋</button><button class="delete-page-button" id="delete-active-page" title="删除当前页面" aria-label="删除当前页面">⌫</button><span class="artboard-size">720 × 450</span><button id="device-menu" title="画布尺寸">⌄</button></div>
+              <div class="artboard" id="artboard" role="application" aria-label="UI 设计画布">
+                <div class="artboard-grid" id="artboard-grid"></div>
+                <div class="canvas-nodes" id="canvas-nodes"></div>
+                <div class="selection-layer" id="selection-layer"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-bar">
+            <div class="bottom-left"><span class="status-icon">◉</span><span id="selection-status">未选择图层</span><span class="status-separator">/</span><span id="canvas-status">画布 1440 × 900</span></div>
+            <div class="bottom-right"><button id="mobile-layers" class="mobile-panel-button" title="图层">▤</button><button id="mobile-inspector" class="mobile-panel-button" title="属性">☷</button><span class="avatar-stack"><i>林</i><i>＋</i></span><span class="collaborators">仅你可见</span></div>
+          </div>
+        </section>
+
+        <aside class="inspector-panel side-panel" id="inspector-panel">
+          <div class="inspector-heading"><div><span class="panel-kicker">界面属性</span><h2 id="inspector-title">页面</h2></div><button class="plain-icon inspector-close" id="inspector-close" aria-label="关闭属性面板">×</button></div>
+          <div id="page-properties" class="property-content">
+            <div class="page-preview"><div class="mini-page"><div class="mini-ground"></div><div class="mini-hud"></div><div class="mini-avatar"></div><div class="mini-skills"></div></div><div class="preview-copy"><strong>林间营地 HUD</strong><span>横屏 · 720 × 450</span><small id="page-description-preview">暂无页面描述</small></div><button class="plain-icon" id="page-details-open" aria-label="页面描述与历史版本">···</button></div>
+            <div class="section-rule"></div>
+            <div class="property-section"><div class="section-title"><h3>画布尺寸</h3><button class="plain-icon">↔</button></div><div class="field-row"><label>宽度</label><div class="input-unit"><input id="canvas-width" value="720" inputmode="numeric" /><span>px</span></div><label>高度</label><div class="input-unit"><input id="canvas-height" value="450" inputmode="numeric" /><span>px</span></div></div></div>
+            <div class="property-section"><div class="section-title"><h3>画布辅助</h3><span class="section-muted">对齐辅助</span></div><label class="toggle-row"><span><span class="toggle-icon">▦</span><span class="toggle-copy"><b>显示网格</b><small>只显示辅助格线</small></span></span><input type="checkbox" id="grid-toggle" checked /><i class="toggle"></i></label><label class="toggle-row"><span><span class="toggle-icon snap-icon">⌖</span><span class="toggle-copy"><b>智能参考线</b><small>靠近其他组件时自动对齐</small></span></span><input type="checkbox" id="snap-toggle" checked /><i class="toggle"></i></label><label class="toggle-row"><span><span class="toggle-icon">⊞</span><span class="toggle-copy"><b>吸附到网格</b><small>拖动时组件左上角自动贴齐 8 px 网格</small></span></span><input type="checkbox" id="snap-grid-toggle" /><i class="toggle"></i></label></div>
+            <div class="property-section"><div class="section-title"><h3>背景</h3><button class="plain-icon">↗</button></div><div class="color-field"><span class="color-chip"></span><span>#FFFFFF</span><span class="color-alpha">100%</span><span class="field-more">⌄</span></div></div>
+            <div class="property-section page-hint"><span class="hint-mark">✳</span><div><strong>从一个元素开始</strong><p>添加文本、容器或按钮，开始构建你的界面。</p></div></div>
+          </div>
+          <div id="element-properties" class="property-content hidden">
+            <div class="selected-object"><span class="object-icon" id="object-icon">▧</span><div><strong id="object-name">游戏界面</strong><span id="object-type">容器</span></div><button id="lock-element" class="plain-icon" title="锁定/解锁">♧</button><button id="visibility-element" class="plain-icon" title="显示/隐藏">◉</button></div>
+            <div class="object-actions" aria-label="所选对象操作"><button id="copy-element" title="复制 (Ctrl/⌘ C)" aria-label="复制">⧉</button><button id="cut-element" title="剪切 (Ctrl/⌘ X)" aria-label="剪切">✂</button><button id="paste-element" title="粘贴 (Ctrl/⌘ V)" aria-label="粘贴">⎘</button><button id="duplicate-element" title="复制一份 (Ctrl/⌘ D)" aria-label="复制一份">▢+</button></div>
+            <div class="property-section single-only"><div class="section-title"><h3>位置</h3><button class="plain-icon">⌖</button></div><div class="field-grid"><label>X <span class="input-unit"><input id="prop-x" /><span>px</span></span></label><label>Y <span class="input-unit"><input id="prop-y" /><span>px</span></span></label></div></div>
+            <div class="property-section single-only" id="parent-property-section"><div class="section-title"><h3>所属图层</h3></div><select id="prop-parent" aria-label="所属图层"></select></div>
+            <div class="property-section single-only"><div class="section-title"><h3>尺寸</h3><button class="plain-icon">⌑</button></div><div class="field-grid"><label>宽度 <span class="input-unit"><input id="prop-w" /><span>px</span></span></label><label>高度 <span class="input-unit"><input id="prop-h" /><span>px</span></span></label></div></div>
+            <div class="property-section single-only"><div class="section-title"><h3>变换</h3></div><div class="rotation-field"><span>旋转</span><span class="input-unit"><input id="prop-rotation" /><span>°</span></span><button class="plain-icon" id="rotate-reset" title="重置旋转">⟲</button></div></div>
+            <div class="property-section single-only hidden" id="shape-property-section"><div class="section-title"><h3>容器形状</h3></div><select id="prop-shape" aria-label="容器形状"><option value="rect">矩形</option><option value="circle">圆形</option><option value="triangle">三角形</option><option value="custom">自定义多边形</option></select></div>
+            <div class="property-section single-only hidden" id="custom-points-section"><div class="section-title"><h3>自定义顶点</h3></div><textarea id="prop-points" rows="3" aria-label="自定义顶点坐标" placeholder="50,0 95,30 78,90 22,90 5,30"></textarea></div>
+            <div class="property-section single-only" id="text-property-section"><div class="section-title"><h3>内容</h3></div><textarea id="prop-text" rows="3" aria-label="元素文本"></textarea></div>
+            <div class="property-section single-only"><div class="section-title"><h3>填充</h3><button class="plain-icon" id="fill-edit" title="自定义颜色">✎</button></div><div class="color-field"><span class="color-chip" id="fill-chip"></span><span id="fill-value">#F2F4F6</span><span class="color-alpha">100%</span></div><div class="color-swatches" id="color-swatches" aria-label="推荐颜色"></div><input type="color" id="fill-picker" class="color-picker" /></div>
+            <div class="property-section" id="alignment-property-section"><div class="section-title"><h3>对齐</h3><span class="section-muted">CANVAS</span></div><div class="align-buttons"><button data-align="left" title="左对齐">⇤</button><button data-align="centerX" title="水平居中">↔</button><button data-align="right" title="右对齐">⇥</button><button data-align="top" title="顶部对齐">⇡</button><button data-align="centerY" title="垂直居中">↕</button><button data-align="bottom" title="底部对齐">⇣</button></div></div>
+            <div class="delete-row"><button id="delete-element"><span>⌫</span>删除图层</button></div>
+          </div>
+        </aside>
+      </main>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="context-menu hidden" id="context-menu" role="menu" aria-label="对象操作菜单">
+        <button type="button" role="menuitem" data-menu-action="cut"><span>✂</span>剪切<kbd>Ctrl/⌘ X</kbd></button>
+        <button type="button" role="menuitem" data-menu-action="copy"><span>⧉</span>复制<kbd>Ctrl/⌘ C</kbd></button>
+        <button type="button" role="menuitem" data-menu-action="paste"><span>⎘</span>粘贴<kbd>Ctrl/⌘ V</kbd></button>
+        <button type="button" role="menuitem" data-menu-action="duplicate"><span>▢+</span>复制一份<kbd>Ctrl/⌘ D</kbd></button>
+        <i></i>
+        <button type="button" role="menuitem" data-menu-action="rename" class="hidden"><span>✎</span>重命名</button>
+        <i data-layer-menu-separator class="hidden"></i>
+        <button type="button" role="menuitem" data-menu-action="delete"><span>⌫</span>删除<kbd>Delete</kbd></button>
+      </div>
+      <div class="mobile-dimmer" id="mobile-dimmer"></div>
+      <dialog class="project-dialog" id="project-dialog" aria-labelledby="project-dialog-title">
+        <form method="dialog" id="project-form">
+          <h2 id="project-dialog-title">新建项目</h2>
+          <label for="project-name-input">项目名称</label>
+          <input id="project-name-input" maxlength="32" required value="未命名游戏项目" />
+          <div class="project-dialog-actions"><button class="project-cancel" id="project-cancel" type="button">取消</button><button class="project-create" id="project-create" type="submit">创建项目</button></div>
+        </form>
+      </dialog>
+      <dialog class="page-dialog" id="page-dialog" aria-labelledby="page-dialog-title">
+        <form id="page-form">
+          <div class="page-dialog-heading"><div><span class="panel-kicker">当前页面</span><h2 id="page-dialog-title">页面信息</h2></div><button type="button" class="plain-icon" id="page-dialog-close" aria-label="关闭">×</button></div>
+          <label for="page-name-input">页面名称</label><input id="page-name-input" maxlength="40" required />
+          <label for="page-description-input">页面描述</label><textarea id="page-description-input" maxlength="500" rows="4" placeholder="描述该游戏界面的用途、场景与交互状态"></textarea>
+          <div class="version-heading"><strong>历史版本</strong><span>点击即可回看并恢复</span></div><div id="version-list" class="version-list"></div>
+          <div class="project-dialog-actions page-dialog-actions"><button type="button" class="page-delete" id="delete-page">删除页面</button><span></span><button type="button" class="project-cancel" id="page-dialog-cancel">取消</button><button type="submit" class="project-create">保存页面信息</button></div>
+        </form>
+      </dialog>
+    </div>
+    <script src="app.js?v=layer-rename-2"></script>
+  </body>
+</html>
